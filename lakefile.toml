@@ -1,0 +1,5 @@
+name = "SteppingStones"
+defaultTargets = ["SteppingStones"]
+
+[[lean_lib]]
+name = "SteppingStones"

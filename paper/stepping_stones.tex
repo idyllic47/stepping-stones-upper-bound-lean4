@@ -1,0 +1,75 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\id}[1]{\texttt{\detokenize{#1}}}
+\newtheorem{theorem}{Theorem}
+\title{An Asymptotic Upper Bound Below $57.82n$ for the Stepping Stones Problem via Weighted Octagonal Charging}
+\author{idyllic47}
+\date{November 29, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+In the Stepping Stones problem (OEIS A337663), $n$ stones of value $1$ are placed on $\mathbb{Z}^2$, and positive integers $v=2,3,\ldots,K$ are placed sequentially on empty cells whose eight Moore neighbors currently sum to $v$. Let $a(n)$ be the maximum achievable label $K$. Using dual-scale octagonal weighted charging across first-contact seed stones, we prove $2639a(n)\le 152576n+15171584$ for all $n\ge 1$, giving $\limsup_{n\to\infty} a(n)/n \le 152576/2639 \approx 57.81584$ and $a(n) < 58n$ for all $n\ge 31218$. We also formalize a two-square bound $1371a(n)\le 103936n+17567040$ ($\approx 75.81036n$), a six-scale square bound near $70.80212n$, and an unconditional lower barrier of $70.5n$ showing that the square-neighborhood worst-group charging rule cannot break $70.5$. All theorems are verified in Lean~4.36.0 using only standard axioms.
+\end{abstract}
+
+\section{Game rules and classical charging}
+Given a set $O\subset\mathbb{Z}^2$ of $n$ initial stones of value $1$, step $v\ge 2$ places value $v$ on an unoccupied cell $c$ whose occupied $3\times 3$ Moore neighborhood sums to $v$ (\id{ValidSequence}, \id{Achievable}). Isometries of $\mathbb{Z}^2$ preserve valid play (\id{achievable_translate}, \id{achievable_d4}). Every legal move has at least two occupied neighbors (\id{two_neighbors_required}), at least one of which has value at most $\lfloor v/2\rfloor$ (\id{half_parent}). Backtracking along half-value ancestors across eleven levels yields Gerbicz's bound $a(n) < 714n$ (\id{linear_upper_bound}, \id{linear_upper_explicit}). Any connected component of occupied cells containing a labeled stone includes at least two initial seeds (\id{component_seed_bound}), and $a(1)=1$ (\id{exact_a1}).
+
+\section{Octagonal dual-scale weighted charging}
+Fix an achievable play with final label $K$. For each labeled stone $v\ge 2$, define its logarithmic tier $j=\min(10,\lfloor\log_2(K/v)\rfloor)$ and radius $r=\min(j,d)$. For two cutoff parameters $(d,L_d)\in\{(6,6),(10,12)\}$, assign to a stone of tier $r$ the chamfered octagon
+\[
+ H_d(r) = \{(x,y)\in\mathbb{Z}^2 : \max(|x|,|y|)\le r,\ |x|+|y|\le L_d\}.
+\]
+At its first contact with a numbered stone of value $v$, an initial seed stone receives footprint $H_d(\min(d,r+1))$. Since every step $v>8$ uses an earlier numbered neighbor at distance at most $2$ carrying radius at least $r$, the seed footprint overlaps the older numbered footprint except in a bounded margin, while each step $v\in\{2,\ldots,8\}$ reserves a uniform $23\times 23$ block ($529$ cells) to cover seeds activated purely by initial ones.
+
+Every step $v$ has two distinct occupied neighbors, one of value at most $v/2$. The smaller neighbor's footprint carries radius at least $\min(d,r+1)$ (already paid either at its numbered placement or at the seed's first contact), and the other neighbor carries radius at least $r$. Exhaustive local offset verification over all pairs of distinct Moore neighbors establishes the exact per-tier first-contact seed fees and labeled-stone surcharges tabulated below.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}rll@{}}
+\toprule
+Cutoff $d$ & First-contact seed fee ($r=0,\ldots,d$) & Labeled-stone fee ($r=0,\ldots,d$) \\
+\midrule
+$6$ & $9,21,33,36,32,28,26$ & $0,0,0,2,4,6,7$ \\
+$10$ & $9,21,33,45,57,69,72,68,64,60,50$ & $0,0,0,0,0,0,2,4,6,8,13$ \\
+\bottomrule
+\end{tabular}
+\caption{Local geometric fees for chamfered octagons $(d,L_d)\in\{(6,6),(10,12)\}$.}
+\end{table}
+
+Weighting the $d=6$ cover by $3$ and the $d=10$ cover by $1$ charges total combined seed fee $(36,84,132,153,153,153,150,146,142,138,128)$ across tiers $j=0,\ldots,10$. Since each active seed occupies one cell counted in all four weighted covers, its net marginal fee is at most $153-4=149$. Meanwhile total labeled-stone surcharges are at most $29K/64$ at $d=6$ and $65K/1024$ at $d=10$, leaving positive net $K$-coefficient $4 - 3\cdot\frac{29}{64} - \frac{65}{1024} = \frac{2639}{1024}$. Counting $4(7\cdot 529 + 1) = 14816$ initial reservation cells yields:
+
+\begin{theorem}[\id{octagonal_upper}, \id{asymptotic_octagonal}, \id{below_fifty_eight}]\label{th:oct}
+For all $n\ge 1$ and every achievable label $K$ from $n$ initial stones,
+\[
+ 2639 K \le 152576 n + 15171584.
+\]
+Consequently, for every $q\ge 1$ and $n\ge 15171584 q$, $2639 q K \le (152576 q + 1)n$, and for all $n\ge 31218$, $a(n) < 58n$.
+\end{theorem}
+
+Theorem~\ref{th:oct} improves Waldmann's published upper bound $79n + C$ \cite{oeis} by more than $21n$.
+
+\section{Multiscale square bounds and the $70.5$ square barrier}
+Replacing chamfered octagons by king-distance squares $Q_r(p)$ reproduces weaker bounds cleanly inside the same accounting framework: combining radii $d\in\{5,6\}$ with weights $(12,17)$ yields $1371K \le 103936n + 17567040$ (\id{two_scale_upper}, slope $\approx 75.81036$), and balancing six radii $d\in\{5,\ldots,10\}$ with weights $(600732,309468,175644,107100,69020,189805)$ yields \id{six_scale_upper} (slope $\approx 70.80212$).
+
+To explain why square neighborhoods cannot break $70.5$ under worst-tier seed charging, consider the normalized tier mixture $(432,257,143,77,41,21,29)/1000$ on tiers $j=4,\ldots,10$. For any finite collection of non-negative square cutoff weights with positive effective $K$-coefficient, some tier $j$ has weighted average net seed cost at least $\frac{141}{2}$ times the effective weight:
+
+\begin{theorem}[\id{SteppingStones.Multiscale.mixture_barrier}]
+For every finite mixture $xs$ of positive square cutoffs $d$ with non-negative weights $m_d$, setting $\mathrm{mass}(xs)=\sum m_d 2^d$ and $\mathrm{moveCost}(xs)=\sum m_d(2d+1)$, there exists a contact tier $j\in\{4,5,6,7,8,9,10\}$ such that
+\[
+ 141\,\mathrm{mass}(xs) \le 2\,\mathrm{netCost}(xs, j) + 141\,\mathrm{moveCost}(xs).
+\]
+Dividing by $2\,(\mathrm{mass}(xs)-\mathrm{moveCost}(xs))$ whenever the effective $K$-coefficient is positive forces amortized slope at least $141/2 = 70.5$.
+\end{theorem}
+
+Thus moving from squares to chamfered octagons is essential to cross below $70.5$.
+
+\section{Lean 4 formalization}
+The standalone library \id{SteppingStones} builds under \id{leanprover/lean4:v4.36.0} with \id{Std} only across \id{Core}, \id{Multiscale}, and \id{Octagonal}. No search-tree enumeration modules are included. Every exported theorem uses only \id{propext}, \id{Classical.choice}, and \id{Quot.sound}. Manuscript preparation was AI-assisted.
+
+\begin{thebibliography}{9}
+\bibitem{oeis} N. J. A. Sloane et al.
+\href{https://oeis.org/A337663}{OEIS Sequence A337663: Stepping Stones Problem} (including Gerbicz $714n$ and Waldmann $79n+C$ bounds).
+\end{thebibliography}
+\end{document}
